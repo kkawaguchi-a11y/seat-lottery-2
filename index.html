@@ -118,14 +118,15 @@
 </div>
 <div class="cf" id="cf"></div>
 <script>
+// 新しいFirebaseプロジェクト（seat-lottery-new）への接続情報
 firebase.initializeApp({
-  apiKey:"AIzaSyAuYuZJw5y1CIRAV9XENioRE7qHPw-gSS4",
-  authDomain:"seat-lottery-13d7c.firebaseapp.com",
-  databaseURL:"https://seat-lottery-13d7c-default-rtdb.firebaseio.com",
-  projectId:"seat-lottery-13d7c",
-  storageBucket:"seat-lottery-13d7c.firebasestorage.app",
-  messagingSenderId:"368958433017",
-  appId:"1:368958433017:web:5fc9594a964a03ff7a2428"
+  apiKey:"AIzaSyAj5VC6N4tuHnzwMzvLHWGC4I1ZQVc_ibo",
+  authDomain:"seat-lottery-new.firebaseapp.com",
+  databaseURL:"https://seat-lottery-new-default-rtdb.firebaseio.com",
+  projectId:"seat-lottery-new",
+  storageBucket:"seat-lottery-new.firebasestorage.app",
+  messagingSenderId:"253925840989",
+  appId:"1:253925840989:web:3bd38eec8d26aa2c82d5b4"
 });
 const db=firebase.database();
 const ROOT=db.ref('lottery18');
@@ -201,12 +202,13 @@ async function draw(){
     await sleep(55+i*5);
     slotS.classList.remove('spin');
   }
-  const res=await tx;
+  let res;
+  try{res=await tx;}catch(e){res=null;}
   slotM.classList.remove('active');slotS.classList.remove('active');
-  const val=res.snapshot.val();
-  if(!res.committed||!val||!val[name]){
-    alert('くじを引けませんでした。もう一度お試しください。');
-    busy=false;render();return;
+  const val=res&&res.snapshot?res.snapshot.val():null;
+  if(!res||!res.committed||!val||!val[name]){
+    alert('くじを引けませんでした。通信状態を確認して、もう一度お試しください。');
+    busy=false;resetSlots();render();return;
   }
   const seat=val[name].seat;
   valS.textContent=seat;
@@ -290,5 +292,3 @@ render();
 </script>
 </body>
 </html>
-　
-
