@@ -131,13 +131,15 @@ firebase.initializeApp({
 const db=firebase.database();
 const ROOT=db.ref('lottery18');
 
-// 18名・苗字のみ（鈴木さんの2名は区別のため名前を括弧書き）
-// 人数を変えるときはここを編集。席は人数に合わせて自動で増減します。
-const MEMBERS=['伊藤','加地','香山','岸本','北田','小松','皿谷','下村','鈴木(郁穂)','鈴木(悠莉子)','関根','高林','長谷川','簱山','三橋','美馬','村谷','山口'];
-const SEATS=MEMBERS.map(function(_,i){return i+1;});
+// 15名・苗字のみ（鈴木さんの2名は区別のため名前を括弧書き）
+// 小松・皿谷・美馬を削除。人数を変えるときはここを編集します。
+const MEMBERS=['伊藤','加地','香山','岸本','北田','下村','鈴木(郁穂)','鈴木(悠莉子)','関根','高林','長谷川','簱山','三橋','村谷','山口'];
+// 席の数（人数とは別に設定できます）
+const SEAT_COUNT=16;
+const SEATS=Array.from({length:SEAT_COUNT},function(_,i){return i+1;});
 const RESET_HOUR=0; // 毎日夜0時にリセット
 
-document.getElementById('subtitle').textContent=MEMBERS.length+'名 / 席番号 1〜'+MEMBERS.length+' ・ 毎日夜0時にリセット';
+document.getElementById('subtitle').textContent=MEMBERS.length+'名 / 席番号 1〜'+SEAT_COUNT+' ・ 毎日夜0時にリセット';
 
 let me=null, busy=false, assignments={};
 
@@ -217,11 +219,12 @@ async function draw(){
   document.getElementById('rName').textContent=name+'さん';
   document.getElementById('rSeat').textContent=seat;
   document.getElementById('ov').classList.add('show');
-  if(Object.keys(val).length===MEMBERS.length)setTimeout(confetti,500);
+  const doneCount=MEMBERS.filter(function(m){return m in val;}).length;
+  if(doneCount===MEMBERS.length)setTimeout(confetti,500);
 }
 
 async function undo(){
-  const entries=Object.entries(assignments);
+  const entries=Object.entries(assignments).filter(function(e){return MEMBERS.indexOf(e[0])>=0;});
   if(!entries.length)return;
   entries.sort(function(a,b){return b[1].t-a[1].t;});
   const last=entries[0][0];
@@ -260,9 +263,13 @@ function render(){
   });
   document.getElementById('who').innerHTML=me?'<strong>'+me+'さん</strong> のくじ 🎋':'名前を選択してください';
   document.getElementById('drawBtn').disabled=!(me&&!busy&&!isDone(me));
-  document.getElementById('undoBtn').disabled=busy||Object.keys(assignments).length===0;
 
-  const entries=Object.entries(assignments).sort(function(a,b){return a[1].seat-b[1].seat;});
+  // 削除したメンバーのデータが残っていても表示・集計に含めない
+  const entries=Object.entries(assignments)
+    .filter(function(e){return MEMBERS.indexOf(e[0])>=0;})
+    .sort(function(a,b){return a[1].seat-b[1].seat;});
+  document.getElementById('undoBtn').disabled=busy||entries.length===0;
+
   const tb=document.getElementById('resBody');
   tb.innerHTML='';
   entries.forEach(function(e){
